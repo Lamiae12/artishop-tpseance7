@@ -46,5 +46,14 @@ describe("Panier – règles métier", () => {
 
       expect(total).to.equal(1000);
     });
+
+    it("TC07 - n'applique RAMADAN20 qu'une seule fois", () => {
+      const total = calculerTotal(
+        [{ price: tajine.price, quantity: 2 }],
+        { ville: "Rabat", codes: ["RAMADAN20", "RAMADAN20"] }
+      );
+
+      expect(total).to.equal(435);
+    });
   });
 });
