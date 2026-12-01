@@ -1,0 +1,40 @@
+TP seance 7 - preuves de test et de packaging
+============================================
+
+Environnement observe
+---------------------
+Node.js v24.22.1
+npm 11.19.1
+GNU Make 4.4.1 (binaire WinGet pour Windows)
+
+Limite de l'environnement
+-------------------------
+Commande demandee: make package
+Resultat: le processus make s'arrete avant l'execution des recettes avec:
+"make.exe": Interrupt/Exception caught (code = 0xc0000008, addr = 0xf367a4fa)
+
+Le meme arret est observe sur une cible Make minimale. Les recettes ne sont
+donc pas executees dans cet environnement. La cible package depend de test,
+et la regle d'archive attend aussi test comme prerequis d'ordre, mais la preuve
+de packaging via GNU Make reste a rejouer dans WSL ou un terminal compatible.
+
+Preuve rouge (commande directe equivalente)
+-------------------------------------------
+Defaut temporairement retabli dans src/panier.js:
+  const codesUniques = codes;
+
+Commande: npm test
+Resultat: 13 passing, 1 failing
+Echec: TC07 attend 435 MAD, le code defectueux calcule 355 MAD.
+
+Preuve verte apres restauration du correctif
+--------------------------------------------
+Commande: npm test
+Resultat: 14 passing, 0 failing.
+
+Commande: npm run coverage
+Resultat: 14 passing; couverture des lignes 87.9 %, seuil requis 80 %.
+
+Le defaut temporaire a ete retire; src/panier.js contient la deduplication
+des codes promo. Aucun resultat ci-dessus ne presente make package comme
+execute avec succes.
