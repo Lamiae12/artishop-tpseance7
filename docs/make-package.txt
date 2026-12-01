@@ -1,34 +1,22 @@
-TP seance 7 - sortie de la cible package
+TP séance 7 — preuve de la cible package
 ========================================
 
-Contexte
---------
-Le Makefile fourni par le TP n'a pas ete modifie pour contourner l'erreur de Make.
-Sur ce poste, GNU Make 4.4.1 installe avec WinGet s'arrete avant les recettes, meme
-avec un Makefile minimal: Interrupt/Exception caught (code = 0xc0000008).
-Commande du Makefile original: make package -> meme exception, avant npm test.
+Contexte technique
+------------------
+La commande standard make package avec GNU Make 4.4.1 installé par WinGet s’arrête avant les recettes avec l’exception 0xc0000008. Même un Makefile minimal déclenche cette erreur. Par ailleurs, les recettes mkdir -p sont des commandes POSIX et le shell Windows cmd ne les comprend pas.
 
-Afin de verifier les recettes du projet sans changer leur contenu, Makefile.validation
-est une copie temporaire du Makefile du projet qui remplace uniquement la ligne de
-lecture VERSION par VERSION := 1.1.0, valeur de package.json. Toutes les autres lignes
-et recettes sont identiques. Les sorties ci-dessous proviennent de cette copie; le
-Makefile fourni reste a executer dans un environnement ou le binaire GNU Make fonctionne.
+Pour vérifier les cibles, Makefile.validation est une copie temporaire du Makefile livré qui ne change que VERSION (fixée à 1.1.0, la valeur de package.json). Le dossier dist est préparé manuellement avant l’appel afin que cmd ne doive pas exécuter mkdir -p. Les tests et la règle tar restent ceux du Makefile. Cette procédure vérifie l’ordre de la barrière qualité, mais ne remplace pas une exécution native dans WSL ou un shell POSIX.
 
-Preuve rouge - bug RAMADAN20 retabli temporairement
-Commande: make -f ..\Makefile.validation package
-Attendu: TC07 echoue (355 au lieu de 435 MAD), make s'arrete et aucune archive n'est creee.
+Preuve rouge — TC07 détecte le bug
+----------------------------------
+Avant la commande, le code bugué du commit rouge est rétabli temporairement. L’échec de test-unit arrête Make avant les tests d’intégration et avant la création de l’archive.
+$ make -f ..\Makefile.validation package
+npm run test:unit
 
-npm test
-
-> artishop@1.1.0 test
-> mocha "test/**/*.test.js"
+> artishop@1.1.0 test:unit
+> mocha "test/unit/**/*.test.js"
 
 
-
-  API ArtiShop (intégration : routes + règles métier)
-    √ GET /health répond ok
-    √ GET /api/products renvoie le catalogue
-    √ POST /api/cart/total applique RAMADAN20 et la livraison
 
   Commande – paiement simulé (stub)
     √ renvoie PAYEE et débite le montant exact si le paiement est accepté
@@ -46,7 +34,7 @@ npm test
       1) TC07 - n'applique RAMADAN20 qu'une seule fois
 
 
-  11 passing (83ms)
+  8 passing (16ms)
   1 failing
 
   1) Panier – règles métier
@@ -77,23 +65,18 @@ npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
 npm notice To update run: npm install -g npm@12.2.3
 npm notice
-make: *** [..\Makefile.validation:74: test] Error 1
+make: *** [..\Makefile.validation:74: test-unit] Error 1
 
-Verification rouge: 11 passing, 1 failing; code de sortie make = 2; aucune archive n'existe.
+Preuve verte — code corrigé
+---------------------------
+Le code corrigé est restauré. Les tests unitaires, puis les tests d’intégration passent avant la création de l’archive.
+$ make -f ..\Makefile.validation package
+npm run test:unit
 
-Preuve verte - code corrige
-Commande: make -f ..\Makefile.validation package
-npm test
-
-> artishop@1.1.0 test
-> mocha "test/**/*.test.js"
+> artishop@1.1.0 test:unit
+> mocha "test/unit/**/*.test.js"
 
 
-
-  API ArtiShop (intégration : routes + règles métier)
-    √ GET /health répond ok
-    √ GET /api/products renvoie le catalogue
-    √ POST /api/cart/total applique RAMADAN20 et la livraison
 
   Commande – paiement simulé (stub)
     √ renvoie PAYEE et débite le montant exact si le paiement est accepté
@@ -111,13 +94,30 @@ npm test
       √ TC07 - n'applique RAMADAN20 qu'une seule fois
 
 
-  12 passing (77ms)
+  9 passing (16ms)
 
-npm notice
-npm notice New major version of npm available! 11.19.1 -> 12.2.3
-npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
-npm notice To update run: npm install -g npm@12.2.3
-npm notice
+npm run test:integration
+
+> artishop@1.1.0 test:integration
+> mocha "test/integration/**/*.test.js"
+
+
+
+  API ArtiShop (intégration : routes + règles métier)
+    √ GET /health répond ok (41ms)
+    √ GET /api/products renvoie le catalogue
+    √ POST /api/cart/total applique RAMADAN20 et la livraison
+
+
+  3 passing (85ms)
+
 tar -czf dist/artishop-1.1.0.tar.gz src public package.json package-lock.json README.md
 "Archive créée : dist/artishop-1.1.0.tar.gz"
-Verification verte: 12 tests passent; code de sortie make = 0; archive dist/artishop-1.1.0.tar.gz creee (27898 octets).
+
+Vérification de l’archive
+-------------------------
+La cible package réussit après les deux suites; archive générée : dist/artishop-1.1.0.tar.gz (27898 octets). Le dossier dist a été supprimé après vérification pour respecter le livrable du TP.
+Échec de la commande standard sur ce poste
+------------------------------------------
+$ make package
+"C:\Users\Lenovo\AppData\Local\Microsoft\WinGet\Packages\ezwinports.make_Microsoft.Winget.Source_8wekyb3d8bbwe\bin\make.exe": Interrupt/Exception caught (code = 0xc0000008, addr = 0xf367a4fa)

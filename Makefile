@@ -70,9 +70,6 @@ start: node_modules ## Lance ArtiShop (Ctrl+C pour arrêter)
 dev: node_modules ## Lance ArtiShop en mode dev (redémarre à chaque modification)
 	PORT=$(PORT) $(NPM) run dev
  
-test: node_modules ## Lance les tests
-	$(NPM) test
-
 test-unit: node_modules ## Lance les tests unitaires
 	$(NPM) run test:unit
 
@@ -81,6 +78,8 @@ test-integration: node_modules ## Lance les tests d'integration de l'API
 
 coverage: node_modules ## Mesure la couverture et verifie le seuil configure
 	$(NPM) run coverage
+
+test: test-unit test-integration ## Lance tous les tests, unitaires puis integration
  
 check: test ## Alias de test (nom standard GNU)
  
@@ -96,7 +95,7 @@ health: ## Vérifie que le serveur répond (il doit être lancé)
 # ---------------------------------------------------------------------
 package: test $(ARCHIVE) ## Lance les tests puis crée l'archive de livraison
  
-$(ARCHIVE): $(SRC) package.json package-lock.json README.md | $(DIST) test
+$(ARCHIVE): $(SRC) package.json package-lock.json README.md | $(DIST)
 	tar -czf $@ src public package.json package-lock.json README.md
 	@echo "Archive créée : $@"
  
