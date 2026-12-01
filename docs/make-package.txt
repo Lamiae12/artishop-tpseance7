@@ -1,40 +1,123 @@
-TP seance 7 - preuves de test et de packaging
-============================================
+TP seance 7 - sortie de la cible package
+========================================
 
-Environnement observe
----------------------
-Node.js v24.22.1
-npm 11.19.1
-GNU Make 4.4.1 (binaire WinGet pour Windows)
+Contexte
+--------
+Le Makefile fourni par le TP n'a pas ete modifie pour contourner l'erreur de Make.
+Sur ce poste, GNU Make 4.4.1 installe avec WinGet s'arrete avant les recettes, meme
+avec un Makefile minimal: Interrupt/Exception caught (code = 0xc0000008).
+Commande du Makefile original: make package -> meme exception, avant npm test.
 
-Limite de l'environnement
--------------------------
-Commande demandee: make package
-Resultat: le processus make s'arrete avant l'execution des recettes avec:
-"make.exe": Interrupt/Exception caught (code = 0xc0000008, addr = 0xf367a4fa)
+Afin de verifier les recettes du projet sans changer leur contenu, Makefile.validation
+est une copie temporaire du Makefile du projet qui remplace uniquement la ligne de
+lecture VERSION par VERSION := 1.1.0, valeur de package.json. Toutes les autres lignes
+et recettes sont identiques. Les sorties ci-dessous proviennent de cette copie; le
+Makefile fourni reste a executer dans un environnement ou le binaire GNU Make fonctionne.
 
-Le meme arret est observe sur une cible Make minimale. Les recettes ne sont
-donc pas executees dans cet environnement. La cible package depend de test,
-et la regle d'archive attend aussi test comme prerequis d'ordre, mais la preuve
-de packaging via GNU Make reste a rejouer dans WSL ou un terminal compatible.
+Preuve rouge - bug RAMADAN20 retabli temporairement
+Commande: make -f ..\Makefile.validation package
+Attendu: TC07 echoue (355 au lieu de 435 MAD), make s'arrete et aucune archive n'est creee.
 
-Preuve rouge (commande directe equivalente)
--------------------------------------------
-Defaut temporairement retabli dans src/panier.js:
-  const codesUniques = codes;
+npm test
 
-Commande: npm test
-Resultat: 13 passing, 1 failing
-Echec: TC07 attend 435 MAD, le code defectueux calcule 355 MAD.
+> artishop@1.1.0 test
+> mocha "test/**/*.test.js"
 
-Preuve verte apres restauration du correctif
---------------------------------------------
-Commande: npm test
-Resultat: 14 passing, 0 failing.
 
-Commande: npm run coverage
-Resultat: 14 passing; couverture des lignes 87.9 %, seuil requis 80 %.
 
-Le defaut temporaire a ete retire; src/panier.js contient la deduplication
-des codes promo. Aucun resultat ci-dessus ne presente make package comme
-execute avec succes.
+  API ArtiShop (intégration : routes + règles métier)
+    √ GET /health répond ok
+    √ GET /api/products renvoie le catalogue
+    √ POST /api/cart/total applique RAMADAN20 et la livraison
+
+  Commande – paiement simulé (stub)
+    √ renvoie PAYEE et débite le montant exact si le paiement est accepté
+    √ renvoie REFUSEE si le paiement est refusé
+
+  Panier – règles métier
+    verifierQuantite
+      √ TC01 - refuse la quantité minimale invalide (0)
+      √ TC02 - accepte la limite basse valide (1)
+      √ TC03 - accepte la limite haute valide (12)
+      √ TC04 - refuse la quantité au-dessus du stock (13)
+    calculerTotal et livraison
+      √ TC05 - ajoute 35 MAD de livraison sous le seuil de 1 000 MAD
+      √ TC06 - offre la livraison dès 1 000 MAD après remise
+      1) TC07 - n'applique RAMADAN20 qu'une seule fois
+
+
+  11 passing (83ms)
+  1 failing
+
+  1) Panier – règles métier
+       calculerTotal et livraison
+         TC07 - n'applique RAMADAN20 qu'une seule fois:
+
+      AssertionError: expected 355 to equal 435
+      + expected - actual
+
+      -355
+      +435
+      
+      at Context.<anonymous> (test\unit\panier.test.js:56:24)
+      at callFn (file:///C:/Users/Lenovo/Documents/Codex/2026-11-30/on/work/artishop-depart-seance7/node_modules/mocha/lib/runnable.js:360:23)
+      at Test.run (file:///C:/Users/Lenovo/Documents/Codex/2026-11-30/on/work/artishop-depart-seance7/node_modules/mocha/lib/runnable.js:348:7)
+      at Runner.runTest (file:///C:/Users/Lenovo/Documents/Codex/2026-11-30/on/work/artishop-depart-seance7/node_modules/mocha/lib/runner.js:809:10)
+      at file:///C:/Users/Lenovo/Documents/Codex/2026-11-30/on/work/artishop-depart-seance7/node_modules/mocha/lib/runner.js:949:12
+      at next (file:///C:/Users/Lenovo/Documents/Codex/2026-11-30/on/work/artishop-depart-seance7/node_modules/mocha/lib/runner.js:724:14)
+      at file:///C:/Users/Lenovo/Documents/Codex/2026-11-30/on/work/artishop-depart-seance7/node_modules/mocha/lib/runner.js:734:7
+      at next (file:///C:/Users/Lenovo/Documents/Codex/2026-11-30/on/work/artishop-depart-seance7/node_modules/mocha/lib/runner.js:595:14)
+      at Immediate._onImmediate (file:///C:/Users/Lenovo/Documents/Codex/2026-11-30/on/work/artishop-depart-seance7/node_modules/mocha/lib/runner.js:702:5)
+      at process.processImmediate (node:internal/timers:574:21)
+
+
+
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+make: *** [..\Makefile.validation:74: test] Error 1
+
+Verification rouge: 11 passing, 1 failing; code de sortie make = 2; aucune archive n'existe.
+
+Preuve verte - code corrige
+Commande: make -f ..\Makefile.validation package
+npm test
+
+> artishop@1.1.0 test
+> mocha "test/**/*.test.js"
+
+
+
+  API ArtiShop (intégration : routes + règles métier)
+    √ GET /health répond ok
+    √ GET /api/products renvoie le catalogue
+    √ POST /api/cart/total applique RAMADAN20 et la livraison
+
+  Commande – paiement simulé (stub)
+    √ renvoie PAYEE et débite le montant exact si le paiement est accepté
+    √ renvoie REFUSEE si le paiement est refusé
+
+  Panier – règles métier
+    verifierQuantite
+      √ TC01 - refuse la quantité minimale invalide (0)
+      √ TC02 - accepte la limite basse valide (1)
+      √ TC03 - accepte la limite haute valide (12)
+      √ TC04 - refuse la quantité au-dessus du stock (13)
+    calculerTotal et livraison
+      √ TC05 - ajoute 35 MAD de livraison sous le seuil de 1 000 MAD
+      √ TC06 - offre la livraison dès 1 000 MAD après remise
+      √ TC07 - n'applique RAMADAN20 qu'une seule fois
+
+
+  12 passing (77ms)
+
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+tar -czf dist/artishop-1.1.0.tar.gz src public package.json package-lock.json README.md
+"Archive créée : dist/artishop-1.1.0.tar.gz"
+Verification verte: 12 tests passent; code de sortie make = 0; archive dist/artishop-1.1.0.tar.gz creee (27898 octets).
